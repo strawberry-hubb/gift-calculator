@@ -19,7 +19,7 @@ section{background:#1b1e1e;border:1px solid #373c39;border-radius:16px;overflow:
 .head{background:#222625;padding-block:18px}
 .head span:last-child,output{text-align:right}
 .item{gap:14px;font-weight:bold}
-.item svg{width:53px;height:53px;filter:drop-shadow(0 4px 3px #0006)}
+.item svg{flex:none;width:53px;height:53px;filter:drop-shadow(0 4px 3px #0006)}
 .field{border:1px solid #414644;background:#121515;border-radius:8px;padding:0 13px;color:#929995;gap:6px;font-size:14px}
 .field:focus-within{border-color:var(--lime)}
 input{width:100%;min-width:0;background:none;color:white;border:0;outline:none;padding:13px 0;font:17px monospace}
@@ -96,16 +96,21 @@ const items=document.querySelector('#items');
 const total=document.querySelector('#total');
 const copy=document.querySelector('#copy');
 const statusText=copy.querySelector('span');
-const colors=['#a2adba','#55bf76','#458ff3','#ab64ec','#ef9333'];
-colors.forEach((color,index)=>{
-  const name='Подарок '+(index+1);
+const gifts=[
+  ['Огромный подарок','#ed3434'],
+  ['Большой подарок','#ffffff'],
+  ['Обычный подарок','#66caff'],
+  ['Маленький подарок','#96562e'],
+  ['Скромный подарок','#f5dfbd']
+];
+gifts.forEach(([name,color])=>{
   function field(title,unit){
     return `<label><small>${title}</small><span class="field"><input aria-label="${name}, ${title}" inputmode="numeric" placeholder="0" maxlength="12" autocomplete="off">${unit}</span></label>`;
   }
   items.insertAdjacentHTML('beforeend',`<div class="row">
     <div class="item">${gift(color)}${name}</div>
     ${field('Цена за 1 шт.','₽')}${field('Количество','шт.')}
-    <output aria-label="Сумма за подарок ${index+1}">0 ₽</output></div>`);
+    <output aria-label="${name}, сумма">0 ₽</output></div>`);
 });
 const money=value=>value.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
 let sum=0n, timer;
