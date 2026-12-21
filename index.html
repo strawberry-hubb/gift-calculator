@@ -1,24 +1,153 @@
 <!doctype html>
 <html lang="ru">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Калькулятор подарков</title>
+<title>Калькулятор подарков · STALZONE</title>
 <style>
-  body { margin: 0; min-height: 100svh; display: grid; place-items: center;
-    background: radial-gradient(ellipse at top, #ffe2e6, #fff9f3 70%);
-    color: #43152a; font-family: system-ui, sans-serif; text-align: center }
-  main { padding: 1.5rem }
-  h1 { font-size: clamp(2rem, 7vw, 4.5rem); line-height: 1.04; letter-spacing: -.05em; margin: .4em 0 }
-  p { color: #885065; font-size: 1.1rem }
+*{box-sizing:border-box}
+body{margin:0;background:#101212;color:#f4f5ef;font:16px Arial,sans-serif;--lime:#c0f657}
+#map{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:radial-gradient(ellipse at top,#252b20,transparent 70%)}
+main{width:min(880px,94%);margin:clamp(28px,7vh,90px) auto}
+header,footer,.brand,button,.item,.field{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+.brand{font:bold 15px monospace;letter-spacing:2px;gap:10px;color:var(--lime)}
+h1{font-size:clamp(26px,5vw,46px);letter-spacing:-.045em;margin:15px 0 25px}
+section{background:#1b1e1e;border:1px solid #373c39;border-radius:16px;overflow:hidden;box-shadow:0 24px 80px #0005}
+.row{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:20px;align-items:center;padding:15px 28px;border-bottom:1px solid #343737}
+.head,small{font:bold 12px monospace;text-transform:uppercase;letter-spacing:1px;color:#a8afaa}
+.head{background:#222625;padding-block:18px}
+.head span:last-child,output{text-align:right}
+.item{gap:14px;font-weight:bold}
+.item svg{width:53px;height:53px;filter:drop-shadow(0 4px 3px #0006)}
+.field{border:1px solid #414644;background:#121515;border-radius:8px;padding:0 13px;color:#929995;gap:6px;font-size:14px}
+.field:focus-within{border-color:var(--lime)}
+input{width:100%;min-width:0;background:none;color:white;border:0;outline:none;padding:13px 0;font:17px monospace}
+input::placeholder{color:#838b86}
+output,strong{font:bold 18px monospace;overflow-wrap:anywhere;min-width:0}
+footer{padding:24px 28px;background:linear-gradient(110deg,#2c3422,#20241f);flex-wrap:wrap}
+strong{display:block;color:var(--lime);font-size:34px;margin-top:6px}
+button{border:none;cursor:pointer;background:var(--lime);color:#18200d;font:bold 16px Arial;padding:16px 25px;border-radius:8px;gap:10px;justify-content:center}
+button:hover{filter:brightness(1.1)}
+#reset{color:#c3cac5;font:14px Arial;background:#1b1e1e;border:1px solid #414644;padding:10px 14px}
+button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+label small{display:none}
+@media(max-width:720px){
+.head{display:none}
+.row{grid-template-columns:1fr 1fr;padding:12px 16px 16px;gap:10px}
+.item svg{width:38px;height:38px}
+.item{gap:7px;font-size:14px}
+output{grid-area:1/2;font-size:16px}
+label small{display:block;margin-bottom:6px;font-size:10px}
+footer{padding:18px}
+#copy{width:100%}
+#reset{font-size:0;gap:0;padding:10px}
+h1{margin-bottom:16px}
+}
 </style>
+</head>
+<body>
+<svg id="map" aria-hidden="true" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#a9bf89" stroke-opacity=".09"></svg>
 <main>
-  <svg width="108" height="108" viewBox="0 0 108 108" aria-hidden="true">
-    <path d="M54 38C-5 34 39 -16 54 38C69 -16 113 34 54 38Z" fill="none" stroke="#ef385d" stroke-width="8"/>
-    <rect x="15" y="46" width="78" height="53" rx="9" fill="#dc224e"/>
-    <rect x="9" y="35" width="90" height="23" rx="6" fill="#ff5273"/>
-    <path d="M46 35H62V99H46Z" fill="#ffcf85"/>
-  </svg>
-  <h1>Калькулятор<br>подарков</h1>
-  <p>Сайт в разработке</p>
+<header>
+<div>
+<div class="brand"><svg width="26" height="24" viewBox="0 0 26 24" fill="currentColor"><path d="M0 22 12 1h5L5 22zm8 0L19 3l3 5-6 10h4l-2-3 3-5 5 12z"/></svg>STALZONE</div>
+<h1>Калькулятор подарков</h1>
+</div>
+<button id="reset" aria-label="Сбросить все поля" title="Сбросить все поля"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>Сбросить</button>
+</header>
+<section aria-label="Скупка подарков">
+<div class="row head"><span>Подарок</span><span>Цена за 1 шт.</span><span>Количество</span><span>Сумма</span></div>
+<div id="items"></div>
+<footer>
+<div><small>Общая сумма</small><strong id="total" aria-live="polite">0 ₽</strong></div>
+<button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span role="status">Скопировать</span></button>
+</footer>
+</section>
 </main>
+<script>
+const map = document.querySelector('#map');
+for(let r=25;r<1350;r+=17){
+  let d='M';
+  for(let i=0;i<241;i++){
+    const a=i*Math.PI/120;
+    const radius=r*(1+.12*Math.sin(5*a+r/400)+.06*Math.cos(8*a)+.035*Math.sin(13*a));
+    d+=(670+radius*Math.cos(a)).toFixed(1)+','+(450+radius*.79*Math.sin(a)).toFixed(1)+' ';
+  }
+  map.insertAdjacentHTML('beforeend','<path d="'+d+'Z"/>');
+}
+function gift(color){
+  return `<svg viewBox="0 0 52 52" aria-hidden="true" fill="${color}" shape-rendering="crispEdges">
+  <path d="M6 17h40v25l-20 8-20-8z"/>
+  <path fill="#000" opacity=".34" d="M26 25l20-8v25l-20 8z"/>
+  <path fill="#000" opacity=".35" d="M6 20l20 8 20-8v5l-20 8-20-8z"/>
+  <path fill="#ffe5a0" d="M13 24l6 2v21l-6-2z"/>
+  <path fill="#c58b43" d="M33 26l6-2v21l-6 2z"/>
+  <path d="M3 15l23-9 23 9v7l-23 9-23-9z"/>
+  <path fill="white" opacity=".27" d="M3 15l23-9 23 9-23 9z"/>
+  <path fill="#000" opacity=".22" d="M26 24l23-9v7l-23 9z"/>
+  <path fill="#fff0b0" d="M11 12l6-2 24 8-6 3zM11 18l24-8 6 2-24 9z"/>
+  <path fill="#ffd47a" d="M11 18l6 3v7l-6-3z"/>
+  <path fill="#d49943" d="M35 21l6-3v7l-6 3z"/>
+  <path fill="none" stroke="#ffda80" stroke-width="4" d="M26 14L17 4h-5v7l14 3 14-3V4h-5z"/>
+  <path fill="#fff0b0" d="M22 9h8v7h-8z"/></svg>`;
+}
+const items=document.querySelector('#items');
+const total=document.querySelector('#total');
+const copy=document.querySelector('#copy');
+const statusText=copy.querySelector('span');
+const colors=['#a2adba','#55bf76','#458ff3','#ab64ec','#ef9333'];
+colors.forEach((color,index)=>{
+  const name='Подарок '+(index+1);
+  function field(title,unit){
+    return `<label><small>${title}</small><span class="field"><input aria-label="${name}, ${title}" inputmode="numeric" placeholder="0" maxlength="12" autocomplete="off">${unit}</span></label>`;
+  }
+  items.insertAdjacentHTML('beforeend',`<div class="row">
+    <div class="item">${gift(color)}${name}</div>
+    ${field('Цена за 1 шт.','₽')}${field('Количество','шт.')}
+    <output aria-label="Сумма за подарок ${index+1}">0 ₽</output></div>`);
+});
+const money=value=>value.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
+let sum=0n, timer;
+function calculate(){
+  sum=0n;
+  for(const row of items.children){
+    const [price,count]=row.querySelectorAll('input');
+    const subtotal=BigInt(price.value)*BigInt(count.value);
+    row.querySelector('output').textContent=money(subtotal);
+    sum+=subtotal;
+  }
+  total.textContent=money(sum);
+  statusText.textContent='Скопировать';
+}
+items.addEventListener('input',event=>{
+  const input=event.target;
+  input.value=input.value.replace(/\D/g,'');
+  calculate();
+});
+document.querySelector('#reset').onclick=()=>{
+  items.querySelectorAll('input').forEach(input=>input.value='');
+  calculate();
+  items.querySelector('input').focus();
+};
+copy.onclick=async()=>{
+  const value=sum.toString();
+  try{
+    await navigator.clipboard.writeText(value);
+  }catch{
+    const temp=document.createElement('textarea');
+    temp.value=value;
+    document.body.append(temp);
+    temp.select();
+    let ok=false;
+    try{ok=document.execCommand('copy')}catch{}
+    temp.remove();
+    if(!ok){window.prompt('Скопируйте сумму вручную',value);return}
+  }
+  clearTimeout(timer);
+  statusText.textContent='Скопировано!';
+  timer=setTimeout(()=>statusText.textContent='Скопировать',1800);
+};
+</script>
+</body>
 </html>
