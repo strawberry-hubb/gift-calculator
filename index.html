@@ -49,6 +49,10 @@ label small{display:none}
 h2{font-size:19px;margin:0}
 #clear{background:none;color:#b8c0b9;padding:5px;font-size:13px}
 #clear:hover{color:white}
+.remove{padding:5px 0;margin:6px 0 -5px auto;background:none;color:#ffa6a1;font-size:13px}
+.remove:hover{text-decoration:underline}
+#undoBar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#30382a;font-size:14px}
+#undo{background:none;color:var(--lime);padding:7px;font-size:14px}
 .stats,.pair{display:flex;justify-content:space-between;gap:8px}
 .stats>div:last-child{text-align:right}
 .stats strong{font-size:21px}
@@ -128,11 +132,12 @@ h1{margin-bottom:16px}
 </section>
 </div>
 <section id="journal">
-<header><h2>Журнал сделок</h2><button id="clear" hidden>Очистить</button></header>
+<header><h2>Журнал сделок</h2><button id="clear" hidden>Очистить всё</button></header>
 <div class="stats" aria-live="polite">
 <div><small>Куплено</small><strong id="quantity">0 шт.</strong></div>
 <div><small>Потрачено</small><strong id="spent">0 ₽</strong></div>
 </div>
+<div id="undoBar" role="status" hidden>Сделка удалена<button id="undo">Вернуть</button></div>
 <div id="log"></div>
 </section>
 </div>
@@ -222,12 +227,15 @@ document.querySelector('#reset').onclick=()=>{
 const storageKey='stalzone.deals.v1';
 const log=document.querySelector('#log');
 const clearButton=document.querySelector('#clear');
+const undoBar=document.querySelector('#undoBar');
+const removed=[];
+let displayed=[];
 function readDeals(){
   return JSON.parse(localStorage.getItem(storageKey) || '[]');
 }
 function renderDeals(deals){
   let quantity=0n,spent=0n;
-  const cards=deals.map(({date,lines})=>{
+  const cards=deals.map(({date,lines},index)=>{
     let amount=0n;
     const details=lines.map(({id,count,price})=>{
       const [name,color]=gifts[id];
@@ -240,8 +248,11 @@ function renderDeals(deals){
     });
     spent+=amount;
     const when=new Date(date).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
-    return `<article><div class="pair"><time>${when}</time><b>${money(amount)}</b></div>${details.join('')}</article>`;
+    return `<article><div class="pair"><time>${when}</time><b>${money(amount)}</b></div>${details.join('')}
+      <button class="remove" data-index="${index}" aria-label="Удалить сделку от ${when} на ${money(amount)}">Удалить</button></article>`;
   });
+  displayed=deals;
+  undoBar.hidden=!removed.length;
   log.innerHTML=cards.join('');
   log.scrollTop=0;
   clearButton.hidden=!deals.length;
@@ -254,8 +265,47 @@ function refreshDeals(){
 }
 refreshDeals();
 window.addEventListener('storage',event=>{
-  if(event.key===storageKey)refreshDeals();
+  if(event.key===storageKey || event.key===null){
+    removed.length=0;
+    refreshDeals();
+  }
 });
+function changeDeal(index){
+  const restoring=index===undefined;
+  const previous=removed.at(-1);
+  if(restoring && !previous)return;
+  const scroll=log.scrollTop;
+  const deals=displayed.slice();
+  let deleted;
+  if(restoring){
+    deals.splice(deals.length-previous.after,0,previous.deal);
+  }else{
+    if(!deals[index])return;
+    deleted={deal:deals[index],after:deals.length-index-1};
+    deals.splice(index,1);
+  }
+  try{
+    if(JSON.stringify(readDeals())!==JSON.stringify(displayed)){
+      removed.length=0;
+      refreshDeals();
+      alert('Журнал изменился в другой вкладке. Повторите действие.');
+      return;
+    }
+    localStorage.setItem(storageKey,JSON.stringify(deals));
+  }catch{
+    alert('Не удалось сохранить изменения в журнале.');
+    return;
+  }
+  if(restoring)removed.pop();
+  else removed.push(deleted);
+  renderDeals(deals);
+  log.scrollTop=scroll;
+}
+log.addEventListener('click',event=>{
+  const button=event.target.closest('.remove');
+  if(button)changeDeal(Number(button.dataset.index));
+});
+document.querySelector('#undo').onclick=()=>changeDeal();
 document.querySelector('#sold').onclick=()=>{
   const lines=[];
   for(const [id,row] of Array.from(items.children).entries()){
@@ -285,7 +335,7 @@ document.querySelector('#sold').onclick=()=>{
 };
 clearButton.onclick=()=>{
   if(!confirm('Удалить все сделки и обнулить итоги журнала?'))return;
-  try{localStorage.removeItem(storageKey);refreshDeals()}
+  try{localStorage.removeItem(storageKey);removed.length=0;refreshDeals()}
   catch{alert('Не удалось очистить журнал.')}
 };
 copy.onclick=async()=>{
